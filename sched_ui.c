@@ -110,40 +110,70 @@ Rectangle btnR = {SW/2 - 80, SH - 90, 160, 44};
 }
 
 //da chart
-static void DrawGanttChart(const Process *procs, int n, int gx, int gy, int gh, int gw) {
-    int total = procs[n-1].finish;
+//da chart
+static void DrawGanttChart(const Segment *seg, int nseg,
+                           int gx, int gy, int gh, int gw) {
+    if (nseg == 0) return;
+
+    int total = seg[nseg-1].end;
     FDraw("Gantt Chart", gx, gy - 20, 14, COL_DIM);
- 
+
 #define GANTT_X(t) (gx + (int)((float)(t) / total * gw))
- 
-    for (int i = 0; i < n; i++) {
-        // idle gap before this process
-        int gapStart = (i == 0) ? 0 : procs[i-1].finish;
-        if (procs[i].start > gapStart) {
-            int ix0 = GANTT_X(gapStart), ix1 = GANTT_X(procs[i].start);
+
+    FDraw("0", gx, gy+gh+5, 12, COL_DIM);
+
+    for (int i = 0; i < nseg; i++) {
+
+        // Idle gap
+        int gapStart = (i == 0) ? 0 : seg[i-1].end;
+
+        if (seg[i].start > gapStart) {
+            int ix0 = GANTT_X(gapStart);
+            int ix1 = GANTT_X(seg[i].start);
+
             DrawRectangle(ix0, gy, ix1-ix0, gh, COL_IDLE);
-            DrawRectangleLinesEx((Rectangle){ix0, gy, ix1-ix0, gh}, 1, COL_BORDER);
+            DrawRectangleLinesEx(
+                (Rectangle){ix0, gy, ix1-ix0, gh},
+                1, COL_BORDER
+            );
+
             FDraw("idle", ix0+4, gy+16, 13, COL_DIM);
-            if (i == 0) FDraw("0", ix0, gy+gh+5, 12, COL_DIM);
+
+            char ts[16];
+            snprintf(ts, sizeof(ts), "%d", seg[i].start);
+            FDraw(ts, ix1-FMeasure(ts,12)/2,
+                  gy+gh+5, 12, COL_DIM);
         }
- 
-        int x0 = GANTT_X(procs[i].start), x1 = GANTT_X(procs[i].finish);
+
+        // Execution segment
+        int x0 = GANTT_X(seg[i].start);
+        int x1 = GANTT_X(seg[i].end);
+
         DrawRectangle(x0, gy, x1-x0, gh, COL_RUNNING);
-        DrawRectangleLinesEx((Rectangle){x0, gy, x1-x0, gh}, 1, COL_ACCENT);
- 
-        char lbl[8]; snprintf(lbl, sizeof(lbl), "P%d", procs[i].pid);
+        DrawRectangleLinesEx(
+            (Rectangle){x0, gy, x1-x0, gh},
+            1, COL_ACCENT
+        );
+
+        // Process label
+        char lbl[16];
+        snprintf(lbl, sizeof(lbl), "P%d", seg[i].pid);
+
         int tw = FMeasure(lbl, 15);
-        if (x1 - x0 > tw + 4)
-            FDraw(lbl, x0 + (x1-x0)/2 - tw/2, gy + gh/2 - 9, 15, COL_TEXT);
-        //tick + timestamp
+
+        if (x1-x0 > tw+4)
+            FDraw(lbl, x0+(x1-x0)/2-tw/2,
+                  gy+gh/2-9, 15, COL_TEXT);
+
+        // Timestamp
         DrawLine(x1, gy, x1, gy+gh+4, COL_BORDER);
-        char ts[8]; snprintf(ts, sizeof(ts), "%d", procs[i].finish);
-        FDraw(ts, x1 - FMeasure(ts,12)/2, gy+gh+5, 12, COL_DIM);
- 
-        if (i == 0 && procs[0].start == 0) {
-            FDraw("0", x0 - FMeasure("0",12)/2, gy+gh+5, 12, COL_DIM);
-        }
+
+        char ts[16];
+        snprintf(ts, sizeof(ts), "%d", seg[i].end);
+        FDraw(ts, x1-FMeasure(ts,12)/2,
+              gy+gh+5, 12, COL_DIM);
     }
+
 #undef GANTT_X
 }
 
@@ -195,13 +225,13 @@ static void DrawTable(const Process *procs, int n, int ty, int SW) {
     FDraw(buf, cx[5]-100, ay+22, 14, COL_GREEN);
 }
  
-static void DrawResultsScreen(const Process *procs, int n, const char *label, int SW, int SH) {
+static void DrawResultsScreen( const Process *procs, int n, const Segment *seg, int nseg, const char *label, int SW, int SH) {
     (void)SH;
     FDraw(label, SW/2 - FMeasure(label,20)/2, 18, 20, COL_ACCENT);
     FDraw("ESC / BACKSPACE to go back", 20, 18, 13, COL_DIM);
  
     int gx=60, gy=62, gh=52, gw=SW-120;
-    DrawGanttChart(procs, n, gx, gy, gh, gw);
+DrawGanttChart(seg, nseg, gx, gy, gh, gw);
     DrawTable(procs, n, gy + gh + 48, SW);
 }
 
@@ -217,6 +247,8 @@ void RunScheduler(const char *windowTitle, const char *algoLabel, ComputeFn comp
     InputState_init(&inp);
  
     Process procs[MAX_PROCESSES];
+    Segment seg[MAX_SEGMENTS]; 
+    int nseg = 0;
     int computed = 0;
     int state    = 0;   /*0 = input, 1 = results*/
  
@@ -229,7 +261,7 @@ void RunScheduler(const char *windowTitle, const char *algoLabel, ComputeFn comp
                     .burst   = inp.burst[i] < 1 ? 1 : inp.burst[i],
                 };
             }
-            compute(procs, inp.n);
+            nseg = compute(procs, inp.n, seg);
             computed = inp.n;
             state = 1;
         }
@@ -238,8 +270,11 @@ void RunScheduler(const char *windowTitle, const char *algoLabel, ComputeFn comp
         BeginDrawing();
         ClearBackground(COL_BG);
         if (state == 0) DrawInputScreen(&inp, algoLabel, SW, SH);
-        else DrawResultsScreen(procs, computed, algoLabel, SW, SH);
-        EndDrawing();
+        else {
+    DrawResultsScreen(procs, computed, seg, nseg,algoLabel, SW, SH);
+}
+
+EndDrawing();
     }
  
     UnloadFont(gFont);

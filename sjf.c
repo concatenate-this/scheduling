@@ -6,8 +6,7 @@
 #include "sched.h"
 #include <limits.h>
 
-void computeSJF(Process *procs, int n) {
-    
+int computeSJF(Process *procs, int n, Segment *seg) {    
 
     int completed[MAX_PROCESSES] = {0};
     Process order[MAX_PROCESSES];
@@ -37,7 +36,17 @@ void computeSJF(Process *procs, int n) {
         t= procs[idx].finish;
     }
 
-    for (int i = 0; i < n; i++) procs[i] = order[i];
+for (int i = 0; i < n; i++) {
+    procs[i] = order[i];
+
+    seg[i] = (Segment){
+        procs[i].pid,
+        procs[i].start,
+        procs[i].finish
+    };
+}
+
+return n;
 }
 
 /*int main(void) {

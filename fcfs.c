@@ -2,8 +2,7 @@
 // Compile: gcc -O2 fcfs.c sched_ui.c -o fcfs -lraylib -lm
 #include "sched.h"
 
-void computeFCFS(Process *procs, int n) {
-    
+int computeFCFS(Process *procs, int n, Segment *seg) {    
 
     for (int i = 1; i < n; i++) {
         Process key = procs[i];
@@ -23,7 +22,13 @@ void computeFCFS(Process *procs, int n) {
         procs[i].turnaround = procs[i].finish - procs[i].arrival;
         procs[i].waiting = procs[i].turnaround - procs[i].burst;
         t = procs[i].finish;
+        seg[i] = (Segment){
+            procs[i].pid,
+            procs[i].start,
+            procs[i].finish
+        };
     }
+    return n;
 }
 
 /*int main(void) {

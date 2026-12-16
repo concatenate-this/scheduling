@@ -25,7 +25,15 @@ typedef struct {
     int pid, arrival, burst, start, finish, waiting, turnaround;
 } Process;
 
-typedef void (*ComputeFn) (Process *procs, int n);
+#define MAX_SEGMENTS (2 * MAX_PROCESSES)
+
+typedef struct {
+    int pid;
+    int start;
+    int end;
+} Segment;
+
+typedef int (*ComputeFn)(Process *procs, int n, Segment *seg);
 
 /*font stuff*/
 extern Font gFont;
@@ -33,11 +41,8 @@ void FDraw (const char *text, int x, int y, int size, Color col);
 int  FMeasure(const char *text, int size);
 
 /*run baby run*/
-void RunScheduler(const char *windowTitle,
-                  const char *algoLabel,
-                  ComputeFn   compute);
+void RunScheduler(const char *windowTitle, const char *algoLabel,ComputeFn   compute);
  
-void computeFCFS(Process *procs, int n);
-void computeSJF(Process *procs, int n);
-void computeSTCF(Process *procs, int n);
-
+int computeFCFS(Process *procs, int n, Segment *seg);
+int computeSJF(Process *procs, int n, Segment *seg);
+int computeSTCF(Process *procs, int n, Segment *seg);
