@@ -3,7 +3,7 @@ CFLAGS = -O2 -Wall -Wextra
 LIBS   = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
 # All object files required to build the program
-OBJS   = main.o sched_ui.o fcfs.o sjf.o stcf.o
+OBJS = main.o sched_ui.o fcfs.o sjf.o stcf.o rr.o
 EXEC   = scheduler
 
 all: $(EXEC)

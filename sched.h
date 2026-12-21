@@ -25,7 +25,7 @@ typedef struct {
     int pid, arrival, burst, start, finish, waiting, turnaround;
 } Process;
 
-#define MAX_SEGMENTS (2 * MAX_PROCESSES)
+#define MAX_SEGMENTS (999 * MAX_PROCESSES)
 
 typedef struct {
     int pid;
@@ -46,3 +46,4 @@ void RunScheduler(const char *windowTitle, const char *algoLabel,ComputeFn   com
 int computeFCFS(Process *procs, int n, Segment *seg);
 int computeSJF(Process *procs, int n, Segment *seg);
 int computeSTCF(Process *procs, int n, Segment *seg);
+int computeRR(Process *procs, int n, Segment *seg);
